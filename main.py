@@ -31,17 +31,16 @@ def recommend_by_id(product_id):
         # Convert ObjectId to string for all products
         for product in products:
             product["_id"] = str(product["_id"])
-            product["categoryId"] = str(product.get("categoryId", ""))
 
         df = pd.DataFrame(products)
 
-        for col in ["productName", "description", "categoryId"]:
+        for col in ["productName", "description"]:
             if col not in df.columns:
                 df[col] = ""
             df[col] = df[col].fillna("")
 
         df["combinedFeatures"] = df.apply(
-            lambda row: f"{row['productName']} {row['description']} {row['categoryId']}", axis=1
+            lambda row: f"{row['productName']} {row['description']}", axis=1
         )
 
         tf = TfidfVectorizer()
@@ -57,18 +56,17 @@ def recommend_by_id(product_id):
         sorted_scores = sorted(similar_scores, key=lambda x: x[1], reverse=True)
 
         recommendations = []
-        for i in range(1, min(limit, len(sorted_scores))): # Lấy 10 sản phẩm giống nhất (bỏ sản phẩm gốc)
+        for i in range(1, min(limit, len(sorted_scores))): # Lấy sản phẩm giống nhất (bỏ sản phẩm gốc)
             idx = sorted_scores[i][0]
             item = df.iloc[idx]
 
             recommendations.append({
-                "_id": item["_id"],
-                "productName": item["productName"],
-                "description": item["description"],
-                "categoryId": item["categoryId"],
-                "image": item["images"][0] if "images" in item and isinstance(item["images"], list) and len(item["images"]) > 0 else ""
+                "_id": item.get("_id"),
+                "productName": item.get("productName"),
+                "finalPrice": item.get("priceOptions", [{}])[0].get("finalPrice"),
+                # "soldCount": item.get("soldCount"),
+                "image": item.get("images", [])[0] if isinstance(item.get("images"), list) and len(item.get("images", [])) > 0 else ""
             })
-
 
         return jsonify({
             "target_id": product_id,
